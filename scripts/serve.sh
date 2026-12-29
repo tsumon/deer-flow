@@ -121,8 +121,12 @@ _is_deerflow_pid() {
     # it (Linux only — macOS has no /proc) identifies processes like
     # next-server that lsof misses, so the name/port reaps in stop_all can
     # claim them.
+    # 2>/dev/null must come before the input redirection: a candidate that
+    # exited after pgrep listed it makes the shell itself print
+    # "/proc/<pid>/environ: No such process" while opening the file, before
+    # tr's own stderr redirect takes effect.
     if [ -r "/proc/$pid/environ" ] &&
-        tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -Fxq "DEERFLOW_DAEMON_ROOT=$REPO_ROOT"; then
+        tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | grep -Fxq "DEERFLOW_DAEMON_ROOT=$REPO_ROOT"; then
         return 0
     fi
 
